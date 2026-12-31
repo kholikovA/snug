@@ -26,14 +26,14 @@ enum Placement: String, CaseIterable, Identifiable {
 
 /// Owns the arrow in the menu bar and switches other apps' icons off and on.
 ///
-/// Tuck hides an icon the way System Settings > Menu Bar does: by turning off the app's
+/// Snug hides an icon the way System Settings > Menu Bar does: by turning off the app's
 /// "Allow in the Menu Bar" switch (see AllowList). Nothing is pushed off the bar, so macOS shows
-/// no « button, and Tuck never needs to read the screen or move the pointer.
+/// no « button, and Snug never needs to read the screen or move the pointer.
 final class BarController: NSObject, ObservableObject {
     @Published private(set) var apps: [BarApp] = []
     @Published private(set) var hidden: Set<String> = []
     @Published private(set) var off: Set<String> = []
-    /// False until the user lets Tuck use macOS's menu bar list. Nothing is hidden without it.
+    /// False until the user lets Snug use macOS's menu bar list. Nothing is hidden without it.
     @Published private(set) var hasAccess = false
     @Published private(set) var collapsed = false
     @Published private(set) var notice: String?
@@ -51,7 +51,7 @@ final class BarController: NSObject, ObservableObject {
     private var applyToken = 0
 
     private let defaults = UserDefaults.standard
-    private let work = DispatchQueue(label: "tuck.menubar", qos: .userInitiated)
+    private let work = DispatchQueue(label: "snug.menubar", qos: .userInitiated)
 
     enum Key {
         static let autoHide = "autoHide"
@@ -72,12 +72,12 @@ final class BarController: NSObject, ObservableObject {
         hidden.subtract(off)
 
         arrow = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        arrow.autosaveName = "TuckArrow"
+        arrow.autosaveName = "SnugArrow"
         if let button = arrow.button {
             button.target = self
             button.action = #selector(arrowClicked)
             button.sendAction(on: [.leftMouseUp, .rightMouseUp])
-            button.toolTip = "Tuck: click to show or hide icons. Right-click for settings."
+            button.toolTip = "Snug: click to show or hide icons. Right-click for settings."
         }
         render()
 
@@ -94,7 +94,7 @@ final class BarController: NSObject, ObservableObject {
         if AllowList.accessible {
             begin()
         } else {
-            // macOS asks once whether Tuck may use another app's data; the settings window has
+            // macOS asks once whether Snug may use another app's data; the settings window has
             // a button for when that prompt was missed.
             AllowList.touch()
             watchForAccess()
@@ -144,7 +144,7 @@ final class BarController: NSObject, ObservableObject {
         hasAccess = false
         collapsed = false
         render()
-        notice = "Tuck can no longer change the menu bar settings. Allow access again to carry on."
+        notice = "Snug can no longer change the menu bar settings. Allow access again to carry on."
         watchForAccess()
     }
 
@@ -313,7 +313,7 @@ final class BarController: NSObject, ObservableObject {
             settings.target = self
             menu.addItem(settings)
             menu.addItem(.separator())
-            menu.addItem(NSMenuItem(title: "Quit Tuck", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+            menu.addItem(NSMenuItem(title: "Quit Snug", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
             arrow.menu = menu
             arrow.button?.performClick(nil)
             arrow.menu = nil
@@ -370,7 +370,7 @@ final class BarController: NSObject, ObservableObject {
 
     // MARK: - Uninstall
 
-    /// Puts back every icon Tuck switched off, forgets its settings, and moves the app to the Trash.
+    /// Puts back every icon Snug switched off, forgets its settings, and moves the app to the Trash.
     func uninstall() {
         if hasAccess { AllowList.set(allowed: true, bundles: hidden.union(off)) }
         tlog("uninstall")

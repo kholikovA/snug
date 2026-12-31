@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import ServiceManagement
 
-// Tuck keeps the menu bar quiet: icons the user switched off wait behind an arrow.
+// Snug keeps the menu bar quiet: icons the user switched off wait behind an arrow.
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let bar = BarController()
@@ -40,7 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         termSource = term
     }
 
-    /// Opening Tuck again while it runs brings up the settings window.
+    /// Opening Snug again while it runs brings up the settings window.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         showSettings()
         return false
@@ -61,7 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 700, height: 480),
                              styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
-            w.title = "Tuck"
+            w.title = "Snug"
             w.titleVisibility = .hidden
             w.titlebarAppearsTransparent = true
             w.isMovableByWindowBackground = true
@@ -82,7 +82,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         syncHold()
     }
 
-    /// Icons stay shown exactly while the settings window is open and Tuck is the front app.
+    /// Icons stay shown exactly while the settings window is open and Snug is the front app.
     /// Worked out from the real state a moment after each change, because the notifications
     /// themselves arrive in odd orders when the window first opens.
     private func syncHold() {
@@ -106,9 +106,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let main = NSMenu()
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(NSMenuItem(title: "Hide Tuck", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"))
+        appMenu.addItem(NSMenuItem(title: "Hide Snug", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"))
         appMenu.addItem(.separator())
-        appMenu.addItem(NSMenuItem(title: "Quit Tuck", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        appMenu.addItem(NSMenuItem(title: "Quit Snug", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         appItem.submenu = appMenu
         main.addItem(appItem)
 

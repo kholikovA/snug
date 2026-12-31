@@ -1,4 +1,4 @@
-// Draws the Tuck app icon at 1024px. Usage: icon <out.png>
+// Draws the Snug app icon at 1024px. Usage: icon <out.png>
 import AppKit
 
 let S: CGFloat = 1024

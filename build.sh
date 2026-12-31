@@ -1,13 +1,13 @@
 #!/bin/zsh
-# Builds Tuck.app. `./build.sh` installs it into /Applications and opens it;
+# Builds Snug.app. `./build.sh` installs it into /Applications and opens it;
 # `./build.sh --no-install` only builds into ./build; `--release` makes the public zip.
 set -e
 cd "$(dirname "$0")"
-APP=build/Tuck.app
+APP=build/Snug.app
 rm -rf build
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-swiftc -O -swift-version 5 -target arm64-apple-macosx13.0 Sources/*.swift -o "$APP/Contents/MacOS/Tuck"
+swiftc -O -swift-version 5 -target arm64-apple-macosx13.0 Sources/*.swift -o "$APP/Contents/MacOS/Snug"
 cp Info.plist "$APP/Contents/Info.plist"
 
 # App icon: draw the 1024px master, then every size macOS wants.
@@ -28,9 +28,9 @@ if [[ "$1" == "--release" ]]; then
   VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Info.plist)
   codesign --force --sign - "$APP"
   mkdir -p dist
-  rm -f "dist/Tuck-$VERSION.zip" dist/Tuck.zip
-  ditto -c -k --keepParent "$APP" "dist/Tuck.zip"
-  echo "Release: dist/Tuck.zip (version $VERSION)"
+  rm -f "dist/Snug-$VERSION.zip" dist/Snug.zip
+  ditto -c -k --keepParent "$APP" "dist/Snug.zip"
+  echo "Release: dist/Snug.zip (version $VERSION)"
   exit 0
 fi
 
@@ -39,10 +39,10 @@ IDENTITY=$(security find-identity -v -p codesigning | awk -F'"' '/Apple Developm
 codesign --force --sign "${IDENTITY:--}" "$APP"
 
 if [[ "$1" != "--no-install" ]]; then
-  pkill -x Tuck 2>/dev/null || true
+  pkill -x Snug 2>/dev/null || true
   sleep 1.5   # let it quit properly: it switches hidden icons back on first
-  rm -rf /Applications/Tuck.app
-  cp -R "$APP" /Applications/Tuck.app
-  open /Applications/Tuck.app || { sleep 2; open /Applications/Tuck.app; }
-  echo "Installed /Applications/Tuck.app"
+  rm -rf /Applications/Snug.app
+  cp -R "$APP" /Applications/Snug.app
+  open /Applications/Snug.app || { sleep 2; open /Applications/Snug.app; }
+  echo "Installed /Applications/Snug.app"
 fi

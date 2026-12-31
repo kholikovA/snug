@@ -1,8 +1,8 @@
 import AppKit
 
-/// Appends to ~/Library/Logs/Tuck.log, so there is something to read when the bar misbehaves.
+/// Appends to ~/Library/Logs/Snug.log, so there is something to read when the bar misbehaves.
 func tlog(_ text: String) {
-    let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Tuck.log")
+    let url = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Snug.log")
     let stamp = ISO8601DateFormatter().string(from: Date())
     guard let data = "\(stamp) \(text)\n".data(using: .utf8) else { return }
     if let size = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? Int, size > 300_000 {
@@ -24,7 +24,7 @@ enum AllowList {
     private static let domain = (folder + "/group.com.apple.controlcenter") as CFString
     private static let key = "trackedApplications" as CFString
 
-    /// The list as alternating key, value entries. Nil when Tuck has no access or the format is unknown.
+    /// The list as alternating key, value entries. Nil when Snug has no access or the format is unknown.
     private static func read() -> [Any]? {
         guard CFPreferencesSynchronize(domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) else { return nil }
         guard let raw = CFPreferencesCopyValue(key, domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) else {
@@ -95,7 +95,7 @@ enum AllowList {
         return CFPreferencesCopyValue(key, domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? Data == data
     }
 
-    /// Touching the folder makes macOS ask once whether Tuck may use another app's data.
+    /// Touching the folder makes macOS ask once whether Snug may use another app's data.
     static func touch() {
         let fd = open(folder, O_RDONLY)
         if fd >= 0 { close(fd) }
@@ -115,7 +115,7 @@ enum AllowList {
         panel.directoryURL = URL(fileURLWithPath: folder, isDirectory: true)
         panel.prompt = "Allow"
         panel.title = "Allow access to menu bar settings"
-        panel.message = "Click Allow to choose this “Preferences” folder. Tuck only switches menu bar icons on and off in it."
+        panel.message = "Click Allow to choose this “Preferences” folder. Snug only switches menu bar icons on and off in it."
         guard panel.runModal() == .OK, let picked = panel.url, picked.standardizedFileURL.path == folder else { return false }
         if let bookmark = try? picked.bookmarkData(options: .withSecurityScope, includingResourceValuesForKeys: nil, relativeTo: nil) {
             UserDefaults.standard.set(bookmark, forKey: "allowListBookmark")

@@ -42,7 +42,7 @@ struct SettingsView: View {
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable()
                     .frame(width: 34, height: 34)
-                Text("Tuck")
+                Text("Snug")
                     .font(.system(size: 17, weight: .semibold))
             }
             .padding(.top, 44)
@@ -154,22 +154,22 @@ struct IconsPane: View {
         .padding(.bottom, 18)
     }
 
-    /// First run: the one permission Tuck needs, and what it is for.
+    /// First run: the one permission Snug needs, and what it is for.
     private var setup: some View {
         Card {
             VStack(alignment: .leading, spacing: 12) {
                 Label("One permission to start", systemImage: "hand.raised")
                     .font(.system(size: 13, weight: .semibold))
-                Text("Tuck hides icons with macOS's own menu bar switches, the same ones as in System Settings > Menu Bar. macOS protects that list, so Tuck needs your OK once.")
+                Text("Snug hides icons with macOS's own menu bar switches, the same ones as in System Settings > Menu Bar. macOS protects that list, so Snug needs your OK once.")
                     .font(.system(size: 12.5))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 VStack(alignment: .leading, spacing: 6) {
                     step(1, "Press Allow access.")
-                    step(2, "If macOS asks whether Tuck may access data from other apps, click Allow.")
+                    step(2, "If macOS asks whether Snug may access data from other apps, click Allow.")
                     step(3, "A folder window opens on \u{201C}Preferences\u{201D}. Click Allow without selecting anything.")
                 }
-                Text("Tuck does not read your screen, move your pointer or go online. Uninstalling puts every icon back.")
+                Text("Snug does not read your screen, move your pointer or go online. Uninstalling puts every icon back.")
                     .font(.system(size: 11.5))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -268,7 +268,7 @@ struct GeneralPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            PaneHeader(title: "General", subtitle: "How Tuck behaves day to day.")
+            PaneHeader(title: "General", subtitle: "How Snug behaves day to day.")
 
             Card {
                 settingRow("Hide again automatically", detail: "After you click the arrow, hidden icons go away on their own.") {
@@ -309,7 +309,7 @@ struct GeneralPane: View {
             }
 
             Card {
-                settingRow("Open at login", detail: "Start Tuck when you sign in to your Mac.") {
+                settingRow("Open at login", detail: "Start Snug when you sign in to your Mac.") {
                     Toggle("", isOn: Binding(get: { bar.opensAtLogin }, set: { bar.opensAtLogin = $0 }))
                         .toggleStyle(.switch).controlSize(.small).labelsHidden()
                 }
@@ -389,7 +389,7 @@ struct AboutPane: View {
             Image(nsImage: NSApp.applicationIconImage)
                 .resizable()
                 .frame(width: 112, height: 112)
-            Text("Tuck").font(.system(size: 26, weight: .semibold))
+            Text("Snug").font(.system(size: 26, weight: .semibold))
             Text("Version \(version)")
                 .font(.system(size: 12.5))
                 .foregroundStyle(.secondary)
@@ -399,18 +399,18 @@ struct AboutPane: View {
                 .foregroundStyle(.secondary)
                 .padding(.top, 6)
             Spacer()
-            Button("Uninstall Tuck…") { confirmUninstall = true }
+            Button("Uninstall Snug…") { confirmUninstall = true }
                 .controlSize(.small)
-            Text("Puts every icon back, forgets Tuck's settings and moves it to the Trash.")
+            Text("Puts every icon back, forgets Snug's settings and moves it to the Trash.")
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
             Spacer()
         }
-        .alert("Uninstall Tuck?", isPresented: $confirmUninstall) {
+        .alert("Uninstall Snug?", isPresented: $confirmUninstall) {
             Button("Uninstall", role: .destructive) { bar.uninstall() }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Every icon Tuck switched off comes back, its settings are forgotten and the app moves to the Trash.")
+            Text("Every icon Snug switched off comes back, its settings are forgotten and the app moves to the Trash.")
         }
         .frame(maxWidth: .infinity)
         .padding(26)
