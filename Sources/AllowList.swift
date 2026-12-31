@@ -41,6 +41,12 @@ enum AllowList {
 
     static var accessible: Bool { read() != nil }
 
+    /// Every app macOS has on the list: the apps that have put an icon in the menu bar at some point.
+    static func bundles() -> Set<String> {
+        guard let entries = read() else { return [] }
+        return Set(stride(from: 0, to: entries.count, by: 2).compactMap { bundleID(of: entries[$0]) })
+    }
+
     private static func bundleID(of entryKey: Any) -> String? {
         ((entryKey as? [String: Any])?["bundle"] as? [String: Any])?["_0"] as? String
     }

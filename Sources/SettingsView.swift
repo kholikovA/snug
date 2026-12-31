@@ -16,7 +16,7 @@ enum Pane: String, CaseIterable, Identifiable {
 
 struct SettingsView: View {
     @ObservedObject var bar: BarController
-    @State private var pane: Pane = .icons
+    @State private var pane: Pane = Pane(rawValue: UserDefaults.standard.string(forKey: "openPane") ?? "") ?? .icons
 
     var body: some View {
         HStack(spacing: 0) {
@@ -26,7 +26,7 @@ struct SettingsView: View {
                 switch pane {
                 case .icons: IconsPane(bar: bar)
                 case .general: GeneralPane(bar: bar)
-                case .about: AboutPane()
+                case .about: AboutPane(bar: bar)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -125,22 +125,24 @@ struct Card<Content: View>: View {
 struct IconsPane: View {
     @ObservedObject var bar: BarController
 
-    private var shown: [BarItem] { bar.items.filter { !bar.isHidden($0) } }
-    private var hidden: [BarItem] { bar.items.filter { bar.isHidden($0) } }
+    private func apps(_ placement: Placement) -> [BarApp] {
+        bar.apps.filter { bar.placement(of: $0) == placement }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             PaneHeader(title: "Menu bar icons",
-                       subtitle: "Switch off the icons you don't need to see all the time. They wait behind the arrow, one click away.")
+                       subtitle: "Choose where each app's icon lives. Icons behind the arrow are one click away; icons set to never are gone until you change your mind.")
 
-            if !bar.trusted {
-                permission
+            if !bar.hasAccess {
+                setup
+                Spacer()
             } else {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        if !bar.switchMode { switchOffer }
-                        section("Always shown", items: shown, empty: "Nothing is pinned. Every icon is behind the arrow.")
-                        section("Hidden", items: hidden, empty: "Nothing is hidden yet.")
+                        section(.shown, empty: "No app is always shown.")
+                        section(.hidden, empty: "Nothing is behind the arrow yet.")
+                        if !apps(.off).isEmpty { section(.off, empty: "") }
                     }
                     .padding(.bottom, 4)
                 }
@@ -152,35 +154,32 @@ struct IconsPane: View {
         .padding(.bottom, 18)
     }
 
-    /// Shown until Tuck may use macOS's own menu bar switches.
-    private var switchOffer: some View {
+    /// First run: the one permission Tuck needs, and what it is for.
+    private var setup: some View {
         Card {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Get rid of the « button")
-                        .font(.system(size: 13, weight: .semibold))
-                    Text("Let Tuck hide icons with macOS's own menu bar switches. Nothing is pushed off the bar then, so macOS has no « to show.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer()
-                Button("Allow…") { bar.requestSwitchAccess() }
-            }
-            .padding(14)
-        }
-    }
-
-    private var permission: some View {
-        Card {
-            VStack(alignment: .leading, spacing: 10) {
-                Label("Tuck needs permission to arrange your menu bar", systemImage: "hand.raised")
+            VStack(alignment: .leading, spacing: 12) {
+                Label("One permission to start", systemImage: "hand.raised")
                     .font(.system(size: 13, weight: .semibold))
-                Text("To see which icons are in the menu bar and move them for you, Tuck needs to be allowed to control your Mac. In the list that opens, switch Tuck on. If Tuck is not in the list, press + at the bottom, choose Tuck from Applications, then switch it on. This window updates by itself.")
+                Text("Tuck hides icons with macOS's own menu bar switches, the same ones as in System Settings > Menu Bar. macOS protects that list, so Tuck needs your OK once.")
                     .font(.system(size: 12.5))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Button("Open Privacy Settings") { bar.askForPermission() }
+                VStack(alignment: .leading, spacing: 6) {
+                    step(1, "Press Allow access.")
+                    step(2, "If macOS asks whether Tuck may access data from other apps, click Allow.")
+                    step(3, "A folder window opens on \u{201C}Preferences\u{201D}. Click Allow without selecting anything.")
+                }
+                Text("Tuck does not read your screen, move your pointer or go online. Uninstalling puts every icon back.")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let notice = bar.notice {
+                    Label(notice, systemImage: "exclamationmark.triangle")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Button("Allow access…") { bar.requestAccess() }
                     .controlSize(.large)
                     .keyboardShortcut(.defaultAction)
             }
@@ -189,16 +188,29 @@ struct IconsPane: View {
         }
     }
 
+    private func step(_ number: Int, _ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text("\(number)")
+                .font(.system(size: 11, weight: .semibold))
+                .frame(width: 18, height: 18)
+                .background(Circle().fill(Color.primary.opacity(0.10)))
+            Text(text)
+                .font(.system(size: 12.5))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     @ViewBuilder
-    private func section(_ title: String, items: [BarItem], empty: String) -> some View {
+    private func section(_ placement: Placement, empty: String) -> some View {
+        let items = apps(placement)
         VStack(alignment: .leading, spacing: 7) {
-            Text(title.uppercased())
+            Text(placement.title.uppercased())
                 .font(.system(size: 10.5, weight: .semibold))
                 .foregroundStyle(.secondary)
                 .padding(.leading, 4)
             Card {
                 if items.isEmpty {
-                    Text(bar.items.isEmpty && bar.busy ? "Reading the menu bar…" : empty)
+                    Text(empty)
                         .font(.system(size: 12.5))
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -214,57 +226,35 @@ struct IconsPane: View {
         }
     }
 
-    private func row(_ item: BarItem) -> some View {
+    private func row(_ item: BarApp) -> some View {
         HStack(spacing: 11) {
-            if let symbol = item.symbol {
-                Image(systemName: symbol)
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
-                    .frame(width: 22, height: 22)
-            } else {
-                Image(nsImage: NSRunningApplication(processIdentifier: item.pid)?.icon ?? NSImage(named: NSImage.applicationIconName)!)
-                    .resizable()
-                    .frame(width: 22, height: 22)
-            }
-            Text(label(for: item))
+            Image(nsImage: item.icon)
+                .resizable()
+                .frame(width: 22, height: 22)
+            Text(item.name)
                 .font(.system(size: 13))
             Spacer()
-            Toggle("", isOn: Binding(
-                get: { !bar.isHidden(item) },
-                set: { bar.setHidden(!$0, for: item) }
-            ))
-            .toggleStyle(.switch)
-            .controlSize(.small)
+            Picker("", selection: Binding(
+                get: { bar.placement(of: item) },
+                set: { bar.setPlacement($0, for: item) }
+            )) {
+                ForEach(Placement.allCases) { Text($0.title).tag($0) }
+            }
             .labelsHidden()
+            .frame(width: 160)
         }
         .padding(.horizontal, 13)
-        .padding(.vertical, 8)
-    }
-
-    /// Apps with more than one icon get numbered.
-    private func label(for item: BarItem) -> String {
-        let siblings = bar.items.filter { $0.bundleID == item.bundleID && !$0.isSystem }
-        guard siblings.count > 1, let index = siblings.firstIndex(of: item) else { return item.name }
-        return "\(item.name) (\(index + 1))"
+        .padding(.vertical, 7)
     }
 
     private var footer: some View {
         HStack(spacing: 10) {
-            if bar.busy {
-                ProgressView().controlSize(.small)
-                Text("Arranging…").font(.system(size: 12)).foregroundStyle(.secondary)
-            } else if let notice = bar.notice {
-                Image(systemName: "exclamationmark.triangle").foregroundStyle(.orange)
-                Text(notice).font(.system(size: 12)).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else {
-                Text(bar.switchMode ? "macOS's own icons are switched on and off in System Settings > Menu Bar." : "Control Center and the clock always stay visible.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-            }
+            Text("Listed: running apps that can use the menu bar. Wi-Fi, battery and macOS's other icons are set in System Settings > Menu Bar.")
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer()
-            Button("Refresh") { bar.refresh() }
-                .disabled(bar.busy)
+            Button("Refresh") { bar.reload() }
         }
     }
 }
@@ -382,6 +372,8 @@ struct GeneralPane: View {
 // MARK: - About
 
 struct AboutPane: View {
+    @ObservedObject var bar: BarController
+    @State private var confirmUninstall = false
     private var version: String {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
     }
@@ -402,7 +394,18 @@ struct AboutPane: View {
                 .foregroundStyle(.secondary)
                 .padding(.top, 6)
             Spacer()
+            Button("Uninstall Tuck…") { confirmUninstall = true }
+                .controlSize(.small)
+            Text("Puts every icon back, forgets Tuck's settings and moves it to the Trash.")
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
             Spacer()
+        }
+        .alert("Uninstall Tuck?", isPresented: $confirmUninstall) {
+            Button("Uninstall", role: .destructive) { bar.uninstall() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Every icon Tuck switched off comes back, its settings are forgotten and the app moves to the Trash.")
         }
         .frame(maxWidth: .infinity)
         .padding(26)

@@ -21,7 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             defaults.set(true, forKey: BarController.Key.firstRunDone)
             try? SMAppService.mainApp.register()
         }
-        if firstRun || !bar.trusted || CommandLine.arguments.contains("--settings") {
+        if firstRun || !bar.hasAccess || CommandLine.arguments.contains("--settings") {
             showSettings()
         }
 
@@ -78,7 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         if !bar.holdOpen { bar.holdOpen = true }
-        bar.refresh()
+        bar.reload()
         syncHold()
     }
 
