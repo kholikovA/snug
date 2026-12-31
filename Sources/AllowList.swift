@@ -132,3 +132,21 @@ enum AllowList {
         }
     }
 }
+
+extension AllowList {
+    /// Debug aid: `--dump <file>` writes what macOS keeps in this preferences domain.
+    static func dump(to path: String) {
+        _ = CFPreferencesSynchronize(domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+        var out = ""
+        let keys = (CFPreferencesCopyKeyList(domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String]) ?? []
+        for k in keys.sorted() {
+            let v = CFPreferencesCopyValue(k as CFString, domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+            if let d = v as? Data {
+                if let p = try? PropertyListSerialization.propertyList(from: d, format: nil) { out += "\(k) = PLIST \(p)\n" }
+                else if let s = String(data: d, encoding: .utf8) { out += "\(k) = TEXT \(s)\n" }
+                else { out += "\(k) = DATA \(d.count) bytes\n" }
+            } else { out += "\(k) = \(String(describing: v))\n" }
+        }
+        try? out.write(toFile: path, atomically: true, encoding: .utf8)
+    }
+}

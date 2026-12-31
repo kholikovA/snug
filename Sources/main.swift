@@ -11,6 +11,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var termSource: DispatchSourceSignal?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if let i = CommandLine.arguments.firstIndex(of: "--dump"), i + 1 < CommandLine.arguments.count {
+            AllowList.restoreBookmark(); AllowList.dump(to: CommandLine.arguments[i + 1]); exit(0)
+        }
         buildMainMenu()
         bar.onOpenSettings = { [weak self] in self?.showSettings() }
         bar.start()

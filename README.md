@@ -34,7 +34,7 @@ Quitting Snug switches the "behind the arrow" icons back on. **About > Uninstall
 - The list Snug edits is not documented by Apple. A macOS update can change it; Snug then stops hiding and says so, it does not guess.
 - Only apps are handled. Wi-Fi, battery, the clock and macOS's other icons are set in System Settings > Menu Bar.
 - The settings list shows running apps that macOS says can use the menu bar. Some of them may have no icon up right now.
-- A new arrow starts at the left end of the icons. Hold ⌘ and drag it to where you want it; macOS remembers.
+- Snug keeps its arrow right beside macOS's own icons, so hidden icons always open on its left. A new install finds that place the first time icons are hidden.
 - After sleep, login or an app starting, macOS can briefly show an icon again before Snug switches it back off.
 
 ## Build

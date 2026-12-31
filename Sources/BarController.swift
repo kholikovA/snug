@@ -46,6 +46,9 @@ final class BarController: NSObject, ObservableObject {
     var onOpenSettings: (() -> Void)?
 
     private var arrow: NSStatusItem!
+    private var needsReplant = false
+    private var homeEdge: CGFloat?
+    private var replants = 0
     private var autoHideTimer: Timer?
     private var accessTimer: Timer?
     private var applyToken = 0
@@ -60,6 +63,8 @@ final class BarController: NSObject, ObservableObject {
         static let off = "offBundles"
         static let firstRunDone = "firstRunDone"
         static let arrowStyle = "arrowStyle"
+        static let arrowSlot = "arrowSlot"
+        static let arrowAdjust = "arrowAdjust"
     }
 
     // MARK: - Setup
@@ -71,15 +76,7 @@ final class BarController: NSObject, ObservableObject {
         off = Set(defaults.stringArray(forKey: Key.off) ?? [])
         hidden.subtract(off)
 
-        arrow = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        arrow.autosaveName = "SnugArrow"
-        if let button = arrow.button {
-            button.target = self
-            button.action = #selector(arrowClicked)
-            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
-            button.toolTip = "Snug: click to show or hide icons. Right-click for settings."
-        }
-        render()
+        makeArrow()
 
         let workspace = NSWorkspace.shared.notificationCenter
         workspace.addObserver(self, selector: #selector(appLaunched(_:)),
@@ -120,6 +117,71 @@ final class BarController: NSObject, ObservableObject {
             guard let self, AllowList.accessible else { return }
             timer.invalidate()
             self.begin()
+        }
+    }
+
+    /// macOS puts a new menu bar item at the left end of whatever is showing at that moment, and
+    /// remembers that place under the item's name. So the arrow is made under a numbered name, and
+    /// `replantArrow` makes it again under the next one while the icons are hidden: it then lands
+    /// just left of the system icons, and the icons come back on its left.
+    private func makeArrow() {
+        let slot = defaults.integer(forKey: Key.arrowSlot)
+        arrow = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        arrow.autosaveName = slot == 0 ? "SnugArrow" : "SnugArrow\(slot)"
+        if let button = arrow.button {
+            button.target = self
+            button.action = #selector(arrowClicked)
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            button.toolTip = "Snug: click to show or hide icons. Right-click for settings."
+        }
+        render()
+    }
+
+    /// Makes the arrow again while the icons are hidden, with a hint for where it should go.
+    /// macOS 27 reads the hint from "NSStatusItem Preferred Position <name>" when an item is new.
+    /// The hint is not in screen points: on the Mac this was worked out on, a value of about
+    /// 0.625 x the distance from the screen's right edge lands the item there. So the result is
+    /// checked, and the saved correction is nudged when the arrow lands one place off.
+    private func replantArrow(nudge: Double = 0) {
+        guard collapsed, hasAccess, replants < 8 else { return }
+        guard let window = arrow.button?.window, let screen = window.screen ?? NSScreen.main else { return }
+        // With the icons hidden the arrow sits right beside the system icons: that is its home.
+        let edge = homeEdge ?? (screen.frame.maxX - window.frame.maxX)
+        homeEdge = edge
+        replants += 1
+        let adjust = defaults.double(forKey: Key.arrowAdjust) + nudge
+        defaults.set(adjust, forKey: Key.arrowAdjust)
+        let hint = 0.625 * (Double(edge) + 16) + adjust
+        let slot = defaults.integer(forKey: Key.arrowSlot) + 1
+        NSStatusBar.system.removeStatusItem(arrow)
+        defaults.set(slot, forKey: Key.arrowSlot)
+        defaults.set(hint, forKey: "NSStatusItem Preferred Position SnugArrow\(slot)")
+        makeArrow()
+        needsReplant = false
+        tlog("arrow replanted as \(arrow.autosaveName ?? "") hint=\(Int(hint)) home=\(Int(edge))")
+
+        // Too small a hint puts the arrow in among the system icons; try again a little further left.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+            guard let self, self.collapsed, let frame = self.arrow.button?.window?.frame else { return }
+            if screen.frame.maxX - frame.maxX < edge - 8 { self.replantArrow(nudge: 10) }
+        }
+    }
+
+    private var arrowX: CGFloat? { arrow.button?.window?.frame.minX }
+
+    /// Called around every show or hide. If the arrow moved sideways, icons sit on its right,
+    /// which is the wrong side; put it back next to the system icons at the next hidden moment.
+    private func watchArrow(from before: CGFloat?, token: Int) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+            guard let self, self.applyToken == token, let before, before > 0, let after = self.arrowX else { return }
+            let shift = after - before
+            if abs(shift) > 20 { tlog("arrow moved \(Int(before)) -> \(Int(after)) collapsed=\(self.collapsed)") }
+            if self.collapsed {
+                // A second miss in one run means the hint was too large: icons still came back on the right.
+                if shift > 20 || self.needsReplant { self.replantArrow(nudge: self.replants > 0 ? -10 : 0) }
+            } else if shift < -20 {
+                self.needsReplant = true
+            }
         }
     }
 
@@ -207,7 +269,9 @@ final class BarController: NSObject, ObservableObject {
         collapsed = value && hasAccess
         render()
         guard hasAccess else { return }
+        let before = arrowX
         apply(reflip: reflip)
+        watchArrow(from: before, token: applyToken)
 
         if !collapsed && !holdOpen && defaults.bool(forKey: Key.autoHide) {
             let seconds = max(3, defaults.double(forKey: Key.autoHideSeconds))
