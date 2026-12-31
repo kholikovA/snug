@@ -301,6 +301,11 @@ struct GeneralPane: View {
                     }
                     .padding(10)
                 }
+                Text("To move the arrow, hold ⌘ and drag it along the menu bar. Icons behind it come back where macOS last had them.")
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .padding(.leading, 4)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             Card {

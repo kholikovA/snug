@@ -34,6 +34,7 @@ Quitting Tuck switches the "behind the arrow" icons back on. **About > Uninstall
 - The list Tuck edits is not documented by Apple. A macOS update can change it; Tuck then stops hiding and says so, it does not guess.
 - Only apps are handled. Wi-Fi, battery, the clock and macOS's other icons are set in System Settings > Menu Bar.
 - The settings list shows running apps that macOS says can use the menu bar. Some of them may have no icon up right now.
+- A new arrow starts at the left end of the icons. Hold ⌘ and drag it to where you want it; macOS remembers.
 - After sleep, login or an app starting, macOS can briefly show an icon again before Tuck switches it back off.
 
 ## Build
