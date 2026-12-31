@@ -4,6 +4,14 @@ A quiet menu bar for macOS 27. Pick which apps' icons you want to see all the ti
 
 Tuck does not make the menu bar overflow, so macOS's own `«` "Show Hidden Menu Bar Items" button does not appear.
 
+## Install
+
+1. Download `Tuck.zip` from the [latest release](https://github.com/kholikovA/tuck/releases/latest), unzip it and move Tuck to Applications.
+2. Open Tuck. macOS blocks it the first time, because the app is not signed with a paid Apple certificate. Go to System Settings > Privacy & Security and press **Open Anyway**.
+3. In Tuck's window press **Allow access…** and allow the one folder it asks for.
+
+Made for macOS 27 on Apple silicon, tested on macOS 27.3. It is new and lightly tested.
+
 ## How it works
 
 macOS keeps a per-app "Allow in the Menu Bar" switch (System Settings > Menu Bar). Tuck flips that switch for the apps you chose: off when the arrow is closed, on when you click it.
@@ -35,6 +43,7 @@ Command Line Tools are enough.
 ```sh
 ./build.sh              # build, install into /Applications, open
 ./build.sh --no-install # build into ./build only
+./build.sh --release    # public zip in ./dist, signed ad hoc
 ```
 
 A log is kept at `~/Library/Logs/Tuck.log`.

@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Builds Tuck.app. `./build.sh` installs it into /Applications and opens it;
-# `./build.sh --no-install` only builds into ./build.
+# `./build.sh --no-install` only builds into ./build; `--release` makes the public zip.
 set -e
 cd "$(dirname "$0")"
 APP=build/Tuck.app
@@ -21,7 +21,20 @@ for s in 16 32 128 256 512; do
 done
 iconutil -c icns "$SET" -o "$APP/Contents/Resources/AppIcon.icns"
 
-# A stable signing identity keeps the Accessibility permission across rebuilds.
+# `./build.sh --release` makes the public download: signed ad hoc, so it carries nobody's
+# name, and zipped into ./dist. People who download it open it once through
+# System Settings > Privacy & Security > Open Anyway.
+if [[ "$1" == "--release" ]]; then
+  VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Info.plist)
+  codesign --force --sign - "$APP"
+  mkdir -p dist
+  rm -f "dist/Tuck-$VERSION.zip" dist/Tuck.zip
+  ditto -c -k --keepParent "$APP" "dist/Tuck.zip"
+  echo "Release: dist/Tuck.zip (version $VERSION)"
+  exit 0
+fi
+
+# A stable signing identity keeps the folder permission across rebuilds.
 IDENTITY=$(security find-identity -v -p codesigning | awk -F'"' '/Apple Development/ {print $2; exit}')
 codesign --force --sign "${IDENTITY:--}" "$APP"
 
